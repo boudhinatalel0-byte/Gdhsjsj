@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameTrade Pro</title>
+
+<style>
+:root{
+--primary:#FFD700;
+--bg-dark:#0e0e0e;
+--bg-light:#f5f5f5;
+--text-dark:white;
+--text-light:black;
+}
+
+body{
+margin:0;
+font-family:Arial;
+background:var(--bg-dark);
+color:var(--text-dark);
+transition:0.3s;
+}
+
+/* الوضع الفاتح */
+.light{
+background:var(--bg-light);
+color:var(--text-light);
+}
+
+/* الهيدر */
+header{
+text-align:center;
+padding:15px;
+font-size:22px;
+font-weight:bold;
+background:black;
+color:var(--primary);
+}
+
+.light header{
+background:white;
+color:var(--primary);
+}
+
+/* الأقسام */
+.section{
+display:none;
+padding:20px;
+padding-bottom:100px;
+}
+
+.active{
+display:block;
+}
+
+/* المدخلات */
+input, textarea, select{
+width:100%;
+padding:10px;
+margin:8px 0;
+border-radius:8px;
+border:none;
+}
+
+/* أزرار */
+.button{
+background:var(--primary);
+color:black;
+padding:10px;
+border:none;
+border-radius:8px;
+font-weight:bold;
+width:100%;
+cursor:pointer;
+margin-top:10px;
+}
+
+/* بطاقات الإعلانات */
+.card{
+background:rgba(255,255,255,0.05);
+padding:15px;
+border-radius:12px;
+margin-top:10px;
+}
+
+/* الوضع الفاتح للكروت */
+.light .card{
+background:white;
+}
+
+/* معاينة الصور */
+.preview-img{
+width:100%;
+margin-top:10px;
+border-radius:10px;
+}
+
+/* قائمة سفلية مثل إنستغرام */
+.bottom-nav{
+position:fixed;
+bottom:0;
+width:100%;
+display:flex;
+justify-content:space-around;
+background:black;
+padding:10px 0;
+}
+
+.light .bottom-nav{
+background:white;
+}
+
+.bottom-nav button{
+background:none;
+border:none;
+color:var(--primary);
+font-weight:bold;
+cursor:pointer;
+}
+
+/* صفحة البروفايل */
+.profile-card{
+background:rgba(255,255,255,0.05);
+padding:15px;
+border-radius:12px;
+margin-top:10px;
+text-align:right;
+}
+
+.light .profile-card{
+background:white;
+color:black;
+}
+</style>
+</head>
+<body>
+
+<header id="siteName">GameTrade Pro</header>
+
+<!-- الرئيسية -->
+<div id="home" class="section active">
+<h2 data-key="welcome">مرحباً بك</h2>
+<div id="posts"></div>
+</div>
+
+<!-- البيع -->
+<div id="sell" class="section">
+<h2 data-key="sellAccount">بيع حساب</h2>
+
+<input type="text" id="gameName" placeholder="اسم اللعبة">
+<input type="text" id="level" placeholder="المستوى">
+<input type="number" id="price" placeholder="الثمن بالدينار">
+
+<textarea id="description" placeholder="وصف الحساب"></textarea>
+
+<label>رفع صور:</label>
+<input type="file" accept="image/*" multiple onchange="previewImage(event)">
+
+<div id="previewContainer"></div>
+
+<button class="button" onclick="publishPost()" data-key="publish">نشر</button>
+</div>
+
+<!-- الإعدادات -->
+<div id="settings" class="section">
+<h2 data-key="settings">الإعدادات</h2>
+
+<label data-key="language">اللغة:</label>
+<select onchange="changeLanguage(this.value)">
+<option value="ar">العربية</option>
+<option value="en">English</option>
+<option value="fr">Français</option>
+</select>
+
+<label data-key="mode">الوضع:</label>
+<select onchange="changeMode(this.value)">
+<option value="dark">داكن</option>
+<option value="light">فاتح</option>
+</select>
+</div>
+
+<!-- البروفايل -->
+<div id="profile" class="section">
+<h2 data-key="profile">بروفايل المستخدم</h2>
+<div id="profileContent"></div>
+</div>
+
+<!-- القائمة السفلية -->
+<div class="bottom-nav">
+<button onclick="showSection('home')">🏠</button>
+<button onclick="showSection('sell')">➕</button>
+<button onclick="showSection('profile')">👤</button>
+<button onclick="showSection('settings')">⚙</button>
+</div>
+
+<script>
+/* بيانات محلية */
+let posts = JSON.parse(localStorage.getItem('posts')||'[]');
+let userProfile = {username:"User",language:"ar",mode:"dark"};
+renderPosts();
+renderProfile();
+
+/* تغيير الصفحات */
+function showSection(id){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+/* معاينة الصور */
+function previewImage(event){
+const container = document.getElementById("previewContainer");
+container.innerHTML="";
+for(let i=0;i<event.target.files.length;i++){
+let file = event.target.files[i];
+let reader = new FileReader();
+reader.onload = function(){
+let img = document.createElement("img");
+img.src=reader.result;
+img.className="preview-img";
+container.appendChild(img);
+}
+reader.readAsDataURL(file);
+}
+}
+
+/* نشر الإعلان */
+function publishPost(){
+let game = document.getElementById("gameName").value;
+let level = document.getElementById("level").value;
+let price = document.getElementById("price").value;
+let desc = document.getElementById("description").value;
+let imgs = document.querySelectorAll("#previewContainer img");
+
+if(game==="" || price===""){
+alert("أكمل البيانات");
+return;
+}
+
+let postObj = {game,level,price,desc,images:[]};
+imgs.forEach(img=> postObj.images.push(img.src));
+
+posts.unshift(postObj);
+localStorage.setItem('posts',JSON.stringify(posts));
+
+document.getElementById("gameName").value="";
+document.getElementById("level").value="";
+document.getElementById("price").value="";
+document.getElementById("description").value="";
+document.getElementById("previewContainer").innerHTML="";
+
+/* يرجع للرئيسية */
+showSection('home');
+renderPosts();
+}
+
+/* عرض الإعلانات */
+function renderPosts(){
+const container = document.getElementById("posts");
+container.innerHTML="";
+posts.forEach(p=>{
+let card = document.createElement("div");
+card.className="card";
+card.innerHTML=`
+<h3>${p.game}</h3>
+<p>Level: ${p.level}</p>
+<p>${p.desc}</p>
+<p><b>${p.price} DT</b></p>
+${p.images.map(src=>`<img src="${src}" class="preview-img">`).join("")}
+`;
+container.appendChild(card);
+});
+}
+
+/* عرض البروفايل */
+function renderProfile(){
+const container = document.getElementById("profileContent");
+container.innerHTML=`
+<div class="profile-card">
+<p>الاسم: ${userProfile.username}</p>
+<p>عدد الإعلانات: ${posts.length}</p>
+<p>اللغة الحالية: ${userProfile.language}</p>
+<p>الوضع: ${userProfile.mode}</p>
+</div>
+`;
+}
+
+/* الوضع الداكن / الفاتح */
+function changeMode(mode){
+if(mode==="light") document.body.classList.add("light");
+else document.body.classList.remove("light");
+userProfile.mode=mode;
+renderProfile();
+}
+
+/* الترجمة */
+const translations = {
+ar:{
+welcome:"مرحباً بك",
+sellAccount:"بيع حساب",
+publish:"نشر",
+settings:"الإعدادات",
+language:"اللغة:",
+mode:"الوضع:",
+profile:"بروفايل المستخدم"
+},
+en:{
+welcome:"Welcome",
+sellAccount:"Sell Account",
+publish:"Publish",
+settings:"Settings",
+language:"Language:",
+mode:"Mode:",
+profile:"User Profile"
+},
+fr:{
+welcome:"Bienvenue",
+sellAccount:"Vendre un compte",
+publish:"Publier",
+settings:"Paramètres",
+language:"Langue:",
+mode:"Mode:",
+profile:"Profil Utilisateur"
+}
+};
+
+function changeLanguage(lang){
+userProfile.language=lang;
+document.querySelectorAll("[data-key]").forEach(el=>{
+el.innerText = translations[lang][el.getAttribute("data-key")];
+});
+renderProfile();
+}
+</script>
+
+</body>
+</html>
